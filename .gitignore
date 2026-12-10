@@ -1,0 +1,6 @@
+# build output of build.sh
+/work/
+# prebuilt module is published as a GitHub Release asset, not committed
+*.ko
+*.pcap
+.DS_Store

@@ -1,0 +1,1054 @@
+diff --git a/drivers/net/wireless/bcmdhd_101_16/Makefile b/drivers/net/wireless/bcmdhd_101_16/Makefile
+index 34432f8ec5b3..814022aa750b 100644
+--- a/drivers/net/wireless/bcmdhd_101_16/Makefile
++++ b/drivers/net/wireless/bcmdhd_101_16/Makefile
+@@ -24,6 +24,17 @@
+ #####################
+ 
+ DHDCFLAGS += -DBCMUTILS_ERR_CODES -DUSE_NEW_RSPEC_DEFS
++# Newer GCC enables additional warning classes that this old (~2018) driver
++# trips on; downgrade them from -Werror to plain warnings instead of fixing
++# each one by one across a 5.5-era codebase.
++DHDCFLAGS += -Wno-error=stringop-truncation -Wno-error=stringop-overflow \
++        -Wno-error=array-bounds -Wno-error=maybe-uninitialized \
++        -Wno-error=format-truncation -Wno-error=unused-but-set-variable \
++        -Wno-error=implicit-fallthrough -Wno-error=address \
++        -Wno-error=int-in-bool-context -Wno-error=restrict \
++        -Wno-error=unused-variable -Wno-error=enum-conversion \
++        -Wno-error=sign-compare -Wno-error=misleading-indentation \
++        -Wno-error=missing-attributes
+ DHDCFLAGS += -Wall -Werror -Wstrict-prototypes -Dlinux -DLINUX -DBCMDRIVER      \
+         -DBCMDONGLEHOST -DUNRELEASEDCHIP -DBCMDMA32 -DBCMFILEIMAGE      \
+         -DDHDTHREAD -DDHD_BCMEVENTS -DSHOW_EVENTS -DWLP2P      \
+@@ -1061,6 +1072,8 @@ DHDCFLAGS += -DWL_MBO
+ DHDCFLAGS += -DWL_OCE
+ DHDCFLAGS += -DWL_STATIC_IF
+ DHDCFLAGS += -DWL_STATIC_IFNAME_PREFIX="\"swlan0\""
++# Enable monitor mode support for BCM4361 (not enabled upstream; mirrors BCM4389/BCM4375)
++DHDCFLAGS += -DWL_MONITOR
+ ifneq ($(CONFIG_CFG80211_FILS_BKPORT),)
+ #if kernel < 4.12, FILS patches need to be backported
+ DHDCFLAGS += -DWL_FILS
+@@ -2064,8 +2077,8 @@ ifneq ($(filter -DDHD_STATUS_LOGGING,$(DHDCFLAGS)),)
+ DHDOFILES += dhd_statlog.o
+ endif
+ 
+-dhd-y := $(DHDOFILES)
+-obj-$(DRIVER_TYPE)   += dhd.o
++dhdmon-y := $(DHDOFILES)
++obj-$(DRIVER_TYPE)   += dhdmon.o
+ 
+ all:
+ 	@echo "$(MAKE) --no-print-directory -C $(KDIR) SUBDIRS=$(CURDIR) modules"
+diff --git a/drivers/net/wireless/bcmdhd_101_16/bcmsdh.c b/drivers/net/wireless/bcmdhd_101_16/bcmsdh.c
+index c9be656b742d..9afa5006c495 100644
+--- a/drivers/net/wireless/bcmdhd_101_16/bcmsdh.c
++++ b/drivers/net/wireless/bcmdhd_101_16/bcmsdh.c
+@@ -144,7 +144,7 @@ void bcmsdh_btsdio_interface_init(struct sdio_func *func,
+ 	sdioh_sdmmc_card_enable_func_f3(bcmsdh->sdioh, func);
+ 	process_dhd_hang_notification = hang_notification;
+ 
+-} EXPORT_SYMBOL(bcmsdh_btsdio_interface_init);
++} DHDMON_NOEXPORT(bcmsdh_btsdio_interface_init);
+ #endif /* defined (BT_OVER_SDIO) */
+ 
+ /* Attach BCMSDH layer to SDIO Host Controller Driver
+@@ -346,7 +346,7 @@ bcmsdh_cfg_read(void *sdh, uint fnc_num, uint32 addr, int *err)
+ 	            fnc_num, addr, data));
+ 
+ 	return data;
+-} EXPORT_SYMBOL(bcmsdh_cfg_read);
++} DHDMON_NOEXPORT(bcmsdh_cfg_read);
+ 
+ void
+ bcmsdh_cfg_write(void *sdh, uint fnc_num, uint32 addr, uint8 data, int *err)
+@@ -376,7 +376,7 @@ bcmsdh_cfg_write(void *sdh, uint fnc_num, uint32 addr, uint8 data, int *err)
+ 
+ 	BCMSDH_INFO(("%s:fun = %d, addr = 0x%x, uint8data = 0x%x\n", __FUNCTION__,
+ 	            fnc_num, addr, data));
+-} EXPORT_SYMBOL(bcmsdh_cfg_write);
++} DHDMON_NOEXPORT(bcmsdh_cfg_write);
+ 
+ uint32
+ bcmsdh_cfg_read_word(void *sdh, uint fnc_num, uint32 addr, int *err)
+diff --git a/drivers/net/wireless/bcmdhd_101_16/bcmsdh_linux.c b/drivers/net/wireless/bcmdhd_101_16/bcmsdh_linux.c
+index 1e26ff6a9c4d..19f5a4b8cda4 100644
+--- a/drivers/net/wireless/bcmdhd_101_16/bcmsdh_linux.c
++++ b/drivers/net/wireless/bcmdhd_101_16/bcmsdh_linux.c
+@@ -481,47 +481,47 @@ module_param_string(dhd_sdiod_uhsi_ds_override, dhd_sdiod_uhsi_ds_override, 2, 0
+ #endif
+ 
+ #ifdef BCMSDH_MODULE
+-EXPORT_SYMBOL(bcmsdh_attach);
+-EXPORT_SYMBOL(bcmsdh_detach);
+-EXPORT_SYMBOL(bcmsdh_intr_query);
+-EXPORT_SYMBOL(bcmsdh_intr_enable);
+-EXPORT_SYMBOL(bcmsdh_intr_disable);
+-EXPORT_SYMBOL(bcmsdh_intr_reg);
+-EXPORT_SYMBOL(bcmsdh_intr_dereg);
++DHDMON_NOEXPORT(bcmsdh_attach);
++DHDMON_NOEXPORT(bcmsdh_detach);
++DHDMON_NOEXPORT(bcmsdh_intr_query);
++DHDMON_NOEXPORT(bcmsdh_intr_enable);
++DHDMON_NOEXPORT(bcmsdh_intr_disable);
++DHDMON_NOEXPORT(bcmsdh_intr_reg);
++DHDMON_NOEXPORT(bcmsdh_intr_dereg);
+ 
+ #if defined(DHD_DEBUG)
+-EXPORT_SYMBOL(bcmsdh_intr_pending);
++DHDMON_NOEXPORT(bcmsdh_intr_pending);
+ #endif
+ 
+ #if defined(BT_OVER_SDIO)
+-EXPORT_SYMBOL(bcmsdh_btsdio_interface_init);
++DHDMON_NOEXPORT(bcmsdh_btsdio_interface_init);
+ #endif /* defined (BT_OVER_SDIO) */
+ 
+-EXPORT_SYMBOL(bcmsdh_devremove_reg);
+-EXPORT_SYMBOL(bcmsdh_cfg_read);
+-EXPORT_SYMBOL(bcmsdh_cfg_write);
+-EXPORT_SYMBOL(bcmsdh_cis_read);
+-EXPORT_SYMBOL(bcmsdh_reg_read);
+-EXPORT_SYMBOL(bcmsdh_reg_write);
+-EXPORT_SYMBOL(bcmsdh_regfail);
+-EXPORT_SYMBOL(bcmsdh_send_buf);
+-EXPORT_SYMBOL(bcmsdh_recv_buf);
+-
+-EXPORT_SYMBOL(bcmsdh_rwdata);
+-EXPORT_SYMBOL(bcmsdh_abort);
+-EXPORT_SYMBOL(bcmsdh_query_device);
+-EXPORT_SYMBOL(bcmsdh_query_iofnum);
+-EXPORT_SYMBOL(bcmsdh_iovar_op);
+-EXPORT_SYMBOL(bcmsdh_register);
+-EXPORT_SYMBOL(bcmsdh_unregister);
+-EXPORT_SYMBOL(bcmsdh_chipmatch);
+-EXPORT_SYMBOL(bcmsdh_reset);
+-EXPORT_SYMBOL(bcmsdh_waitlockfree);
+-
+-EXPORT_SYMBOL(bcmsdh_get_dstatus);
+-EXPORT_SYMBOL(bcmsdh_cfg_read_word);
+-EXPORT_SYMBOL(bcmsdh_cfg_write_word);
+-EXPORT_SYMBOL(bcmsdh_cur_sbwad);
+-EXPORT_SYMBOL(bcmsdh_chipinfo);
++DHDMON_NOEXPORT(bcmsdh_devremove_reg);
++DHDMON_NOEXPORT(bcmsdh_cfg_read);
++DHDMON_NOEXPORT(bcmsdh_cfg_write);
++DHDMON_NOEXPORT(bcmsdh_cis_read);
++DHDMON_NOEXPORT(bcmsdh_reg_read);
++DHDMON_NOEXPORT(bcmsdh_reg_write);
++DHDMON_NOEXPORT(bcmsdh_regfail);
++DHDMON_NOEXPORT(bcmsdh_send_buf);
++DHDMON_NOEXPORT(bcmsdh_recv_buf);
++
++DHDMON_NOEXPORT(bcmsdh_rwdata);
++DHDMON_NOEXPORT(bcmsdh_abort);
++DHDMON_NOEXPORT(bcmsdh_query_device);
++DHDMON_NOEXPORT(bcmsdh_query_iofnum);
++DHDMON_NOEXPORT(bcmsdh_iovar_op);
++DHDMON_NOEXPORT(bcmsdh_register);
++DHDMON_NOEXPORT(bcmsdh_unregister);
++DHDMON_NOEXPORT(bcmsdh_chipmatch);
++DHDMON_NOEXPORT(bcmsdh_reset);
++DHDMON_NOEXPORT(bcmsdh_waitlockfree);
++
++DHDMON_NOEXPORT(bcmsdh_get_dstatus);
++DHDMON_NOEXPORT(bcmsdh_cfg_read_word);
++DHDMON_NOEXPORT(bcmsdh_cfg_write_word);
++DHDMON_NOEXPORT(bcmsdh_cur_sbwad);
++DHDMON_NOEXPORT(bcmsdh_chipinfo);
+ 
+ #endif /* BCMSDH_MODULE */
+diff --git a/drivers/net/wireless/bcmdhd_101_16/dhd_custom_exynos.c b/drivers/net/wireless/bcmdhd_101_16/dhd_custom_exynos.c
+index 56dc570348ab..1230ad42587e 100644
+--- a/drivers/net/wireless/bcmdhd_101_16/dhd_custom_exynos.c
++++ b/drivers/net/wireless/bcmdhd_101_16/dhd_custom_exynos.c
+@@ -256,14 +256,14 @@ dhd_get_wlan_oob_gpio(void)
+ 	return gpio_is_valid(wlan_host_wake_up) ?
+ 		gpio_get_value(wlan_host_wake_up) : -1;
+ }
+-EXPORT_SYMBOL(dhd_get_wlan_oob_gpio);
++DHDMON_NOEXPORT(dhd_get_wlan_oob_gpio);
+ int
+ dhd_get_wlan_oob_gpio_number(void)
+ {
+ 	return gpio_is_valid(wlan_host_wake_up) ?
+ 		wlan_host_wake_up : -1;
+ }
+-EXPORT_SYMBOL(dhd_get_wlan_oob_gpio_number);
++DHDMON_NOEXPORT(dhd_get_wlan_oob_gpio_number);
+ #endif /* CONFIG_BCMDHD_OOB_HOST_WAKE && CONFIG_BCMDHD_GET_OOB_STATE */
+ 
+ struct resource dhd_wlan_resources = {
+@@ -277,7 +277,7 @@ struct resource dhd_wlan_resources = {
+ 	IORESOURCE_IRQ_HIGHLEVEL,
+ #endif /* CONFIG_BCMDHD_PCIE */
+ };
+-EXPORT_SYMBOL(dhd_wlan_resources);
++DHDMON_NOEXPORT(dhd_wlan_resources);
+ 
+ struct wifi_platform_data dhd_wlan_control = {
+ 	.set_power	= dhd_wlan_power,
+@@ -287,7 +287,7 @@ struct wifi_platform_data dhd_wlan_control = {
+ 	.mem_prealloc	= dhd_wlan_mem_prealloc,
+ #endif /* CONFIG_BROADCOM_WIFI_RESERVED_MEM */
+ };
+-EXPORT_SYMBOL(dhd_wlan_control);
++DHDMON_NOEXPORT(dhd_wlan_control);
+ 
+ int
+ dhd_wlan_init(void)
+diff --git a/drivers/net/wireless/bcmdhd_101_16/dhd_custom_memprealloc.c b/drivers/net/wireless/bcmdhd_101_16/dhd_custom_memprealloc.c
+index f43d7e336b21..496c0698c59b 100644
+--- a/drivers/net/wireless/bcmdhd_101_16/dhd_custom_memprealloc.c
++++ b/drivers/net/wireless/bcmdhd_101_16/dhd_custom_memprealloc.c
+@@ -275,7 +275,7 @@ void
+ 
+ 	return wlan_mem_array[section].mem_ptr;
+ }
+-EXPORT_SYMBOL(dhd_wlan_mem_prealloc);
++DHDMON_NOEXPORT(dhd_wlan_mem_prealloc);
+ 
+ int
+ dhd_init_wlan_mem(void)
+@@ -423,7 +423,7 @@ dhd_init_wlan_mem(void)
+ 	return -ENOMEM;
+ }
+ 
+-EXPORT_SYMBOL(dhd_init_wlan_mem);
++DHDMON_NOEXPORT(dhd_init_wlan_mem);
+ 
+ void
+ dhd_exit_wlan_mem(void)
+@@ -496,5 +496,5 @@ dhd_exit_wlan_mem(void)
+ 
+ 	return;
+ }
+-EXPORT_SYMBOL(dhd_exit_wlan_mem);
++DHDMON_NOEXPORT(dhd_exit_wlan_mem);
+ #endif /* CONFIG_BROADCOM_WIFI_RESERVED_MEM */
+diff --git a/drivers/net/wireless/bcmdhd_101_16/dhd_custom_msm.c b/drivers/net/wireless/bcmdhd_101_16/dhd_custom_msm.c
+index 9762a29d92d8..17f0a67e3e82 100644
+--- a/drivers/net/wireless/bcmdhd_101_16/dhd_custom_msm.c
++++ b/drivers/net/wireless/bcmdhd_101_16/dhd_custom_msm.c
+@@ -162,7 +162,7 @@ dhd_wlan_power(int onoff)
+ 	}
+ 	return 0;
+ }
+-EXPORT_SYMBOL(dhd_wlan_power);
++DHDMON_NOEXPORT(dhd_wlan_power);
+ 
+ static int
+ dhd_wlan_reset(int onoff)
+@@ -187,14 +187,14 @@ dhd_get_wlan_oob_gpio(void)
+ 	return gpio_is_valid(wlan_host_wake_up) ?
+ 		gpio_get_value(wlan_host_wake_up) : -1;
+ }
+-EXPORT_SYMBOL(dhd_get_wlan_oob_gpio);
++DHDMON_NOEXPORT(dhd_get_wlan_oob_gpio);
+ int
+ dhd_get_wlan_oob_gpio_number(void)
+ {
+ 	return gpio_is_valid(wlan_host_wake_up) ?
+ 		wlan_host_wake_up : -1;
+ }
+-EXPORT_SYMBOL(dhd_get_wlan_oob_gpio_number);
++DHDMON_NOEXPORT(dhd_get_wlan_oob_gpio_number);
+ 
+ #endif /* CONFIG_BCMDHD_OOB_HOST_WAKE && CONFIG_BCMDHD_GET_OOB_STATE */
+ 
+@@ -209,7 +209,7 @@ struct resource dhd_wlan_resources = {
+ 	IORESOURCE_IRQ_HIGHLEVEL,
+ #endif /* CONFIG_BCMDHD_PCIE */
+ };
+-EXPORT_SYMBOL(dhd_wlan_resources);
++DHDMON_NOEXPORT(dhd_wlan_resources);
+ 
+ struct wifi_platform_data dhd_wlan_control = {
+ 	.set_power	= dhd_wlan_power,
+@@ -219,7 +219,7 @@ struct wifi_platform_data dhd_wlan_control = {
+ 	.mem_prealloc	= dhd_wlan_mem_prealloc,
+ #endif /* CONFIG_BROADCOM_WIFI_RESERVED_MEM */
+ };
+-EXPORT_SYMBOL(dhd_wlan_control);
++DHDMON_NOEXPORT(dhd_wlan_control);
+ 
+ int
+ dhd_wlan_init(void)
+diff --git a/drivers/net/wireless/bcmdhd_101_16/dhd_linux.c b/drivers/net/wireless/bcmdhd_101_16/dhd_linux.c
+index eafe7872126d..cf62d6512df3 100644
+--- a/drivers/net/wireless/bcmdhd_101_16/dhd_linux.c
++++ b/drivers/net/wireless/bcmdhd_101_16/dhd_linux.c
+@@ -5538,7 +5538,7 @@ dhd_bus_get(wlan_bt_handle_t handle, bus_owner_t owner)
+ 	mutex_unlock(&dhd->bus_user_lock);
+ 	return ret;
+ }
+-EXPORT_SYMBOL(dhd_bus_get);
++DHDMON_NOEXPORT(dhd_bus_get);
+ 
+ /* Return values:
+  * Success: Returns 0
+@@ -5593,7 +5593,7 @@ dhd_bus_put(wlan_bt_handle_t handle, bus_owner_t owner)
+ 	mutex_unlock(&dhd->bus_user_lock);
+ 	return ret;
+ }
+-EXPORT_SYMBOL(dhd_bus_put);
++DHDMON_NOEXPORT(dhd_bus_put);
+ 
+ int
+ dhd_net_bus_get(struct net_device *dev)
+@@ -5632,7 +5632,7 @@ int dhd_bus_clk_enable(wlan_bt_handle_t handle, bus_owner_t owner)
+ 
+ 	return ret;
+ }
+-EXPORT_SYMBOL(dhd_bus_clk_enable);
++DHDMON_NOEXPORT(dhd_bus_clk_enable);
+ 
+ /*
+  * Function to disable the Bus Clock
+@@ -5657,7 +5657,7 @@ int dhd_bus_clk_disable(wlan_bt_handle_t handle, bus_owner_t owner)
+ 
+ 	return ret;
+ }
+-EXPORT_SYMBOL(dhd_bus_clk_disable);
++DHDMON_NOEXPORT(dhd_bus_clk_disable);
+ 
+ /*
+  * Function to reset bt_use_count counter to zero.
+@@ -5673,7 +5673,7 @@ void dhd_bus_reset_bt_use_count(wlan_bt_handle_t handle)
+ 	dhdsdio_reset_bt_use_count(dhdp->bus);
+ 	dhd_os_sdunlock(dhdp);
+ }
+-EXPORT_SYMBOL(dhd_bus_reset_bt_use_count);
++DHDMON_NOEXPORT(dhd_bus_reset_bt_use_count);
+ 
+ void dhd_bus_retry_hang_recovery(wlan_bt_handle_t handle)
+ {
+@@ -5684,7 +5684,7 @@ void dhd_bus_retry_hang_recovery(wlan_bt_handle_t handle)
+ 
+ 	dhd_os_send_hang_message(&dhd->pub);
+ }
+-EXPORT_SYMBOL(dhd_bus_retry_hang_recovery);
++DHDMON_NOEXPORT(dhd_bus_retry_hang_recovery);
+ 
+ #endif /* BT_OVER_SDIO */
+ 
+@@ -5839,6 +5839,118 @@ dhd_set_monitor(dhd_pub_t *pub, int ifidx, int val)
+ 	dhd->monitor_type = val;
+ 	dhd_net_if_unlock_local(dhd);
+ }
++
++/* out-of-tree: cfg80211-managed monitor netdev.
++ * The wireless_dev is attached BEFORE register_netdevice so cfg80211's
++ * NETDEV_REGISTER notifier initialises it (attaching it afterwards left
++ * wdev->mtx/lists uninitialised and oopsed on NETDEV_UP).
++ */
++static void
++dhd_mon_cfg_destructor(struct net_device *dev)
++{
++	struct wireless_dev *wdev = dev->ieee80211_ptr;
++
++	dev->ieee80211_ptr = NULL;
++	kfree(wdev);
++	free_netdev(dev);
++}
++
++struct net_device *
++dhd_monitor_attach(dhd_pub_t *pub, const char *name, struct wireless_dev *wdev)
++{
++	dhd_info_t *dhd = pub->info;
++	struct net_device *dev;
++	uint32 scan_suppress = TRUE;
++	int ret;
++
++	if (dhd->monitor_dev) {
++		DHD_ERROR(("%s: monitor i/f already exists (%s)\n", __FUNCTION__,
++			dhd->monitor_dev->name));
++		return NULL;
++	}
++	dev = alloc_etherdev(DHD_MON_DEV_PRIV_SIZE);
++	if (!dev)
++		return NULL;
++	strlcpy(dev->name, name, sizeof(dev->name));
++	dev->type = ARPHRD_IEEE80211_RADIOTAP;
++	dev->netdev_ops = &netdev_monitor_ops;
++	dev->ieee80211_ptr = wdev;
++	wdev->netdev = dev;
++	SET_NETDEV_DEV(dev, wiphy_dev(wdev->wiphy));
++	dev->destructor = dhd_mon_cfg_destructor;
++
++	/* add_virtual_intf runs with rtnl held */
++	if (register_netdevice(dev)) {
++		DHD_ERROR(("%s: register_netdevice failed for %s\n", __FUNCTION__, name));
++		dev->ieee80211_ptr = NULL;
++		wdev->netdev = NULL;
++		free_netdev(dev);
++		return NULL;
++	}
++
++	if (FW_SUPPORTED((&dhd->pub), monitor)) {
++#ifdef DHD_PCIE_RUNTIMEPM
++		DHD_DISABLE_RUNTIME_PM(&dhd->pub);
++#endif /* DHD_PCIE_RUNTIMEPM */
++		ret = dhd_iovar(&dhd->pub, 0, "scansuppress", (char *)&scan_suppress,
++			sizeof(scan_suppress), NULL, 0, TRUE);
++		if (ret < 0)
++			DHD_ERROR(("%s: scansuppress set failed, ret=%d\n", __FUNCTION__, ret));
++	}
++
++	{
++		uint32 mpc = 0;
++		ret = dhd_iovar(&dhd->pub, 0, "mpc", (char *)&mpc, sizeof(mpc), NULL, 0, TRUE);
++		if (ret < 0)
++			DHD_ERROR(("%s: mpc 0 failed, ret=%d\n", __FUNCTION__, ret));
++	}
++	dhd_net_if_lock_local(dhd);
++	dhd->monitor_dev = dev;
++	dhd->monitor_type = 1;
++	dhd_net_if_unlock_local(dhd);
++	pr_info("dhdmon: monitor %s up\n", dev->name);
++	return dev;
++}
++
++int
++dhd_monitor_detach(dhd_pub_t *pub, struct net_device *dev)
++{
++	dhd_info_t *dhd = pub->info;
++	uint32 scan_suppress = FALSE;
++	int ret;
++
++	if (!dev || dhd->monitor_dev != dev)
++		return -ENODEV;
++
++	/* stop RX delivery first */
++	dhd_net_if_lock_local(dhd);
++	dhd->monitor_type = 0;
++	dhd->monitor_dev = NULL;
++	if (dhd->monitor_skb) {
++		dev_kfree_skb(dhd->monitor_skb);
++		dhd->monitor_skb = NULL;
++	}
++	dhd_net_if_unlock_local(dhd);
++
++	if (FW_SUPPORTED((&dhd->pub), monitor)) {
++#ifdef DHD_PCIE_RUNTIMEPM
++		DHD_ENABLE_RUNTIME_PM(&dhd->pub);
++#endif /* DHD_PCIE_RUNTIMEPM */
++		ret = dhd_iovar(&dhd->pub, 0, "scansuppress", (char *)&scan_suppress,
++			sizeof(scan_suppress), NULL, 0, TRUE);
++		if (ret < 0)
++			DHD_ERROR(("%s: scansuppress clear failed, ret=%d\n", __FUNCTION__, ret));
++	}
++
++	{
++		uint32 mpc = 1;
++		dhd_iovar(&dhd->pub, 0, "mpc", (char *)&mpc, sizeof(mpc), NULL, 0, TRUE);
++	}
++	pr_info("dhdmon: monitor %s down\n", dev->name);
++	/* del_virtual_intf runs with rtnl held; destructor frees wdev + netdev */
++	unregister_netdevice(dev);
++	return 0;
++}
+ #endif /* WL_MONITOR */
+ 
+ #if defined(DHD_H2D_LOG_TIME_SYNC)
+@@ -6346,6 +6458,18 @@ dhd_stop(struct net_device *net)
+ #if defined(BCMPCIE) && defined(CONFIG_ARCH_MSM) && defined(CONFIG_SEC_PCIE_L1SS)
+ 		dhd_bus_inform_ep_loaded_to_rc(&dhd->pub, dhd->pub.up);
+ #endif /* BCMPCIE && CONFIG_ARCH_MSM && CONFIG_SEC_PCIE_L1SS */
++#ifdef WL_MONITOR
++		/* out-of-tree: wlan0 goes down so cfg80211 accepts monitor channel
++		 * changes; keep the radio running for the monitor netdev.
++		 */
++		if (dhd->monitor_type && dhd->monitor_dev) {
++			int one = 1;
++			int uret = dhd_wl_ioctl_cmd(&dhd->pub, WLC_UP, &one, sizeof(one), TRUE, 0);
++			int mret = dhd_wl_ioctl_cmd(&dhd->pub, WLC_SET_MONITOR, &one, sizeof(one),
++				TRUE, 0);
++			pr_info("dhdmon: wlan0 down, radio kept up=%d mon=%d\n", uret, mret);
++		}
++#endif /* WL_MONITOR */
+ 
+ 		ifp = dhd->iflist[0];
+ 		/*
+@@ -9130,7 +9254,7 @@ wlan_bt_handle_t dhd_bt_get_pub_hndl(void)
+ 	DHD_ERROR(("%s: g_dhd_pub %p\n", __FUNCTION__, g_dhd_pub));
+ 	/* assuming that dhd_pub_t type pointer is available from a global variable */
+ 	return (wlan_bt_handle_t) g_dhd_pub;
+-} EXPORT_SYMBOL(dhd_bt_get_pub_hndl);
++} DHDMON_NOEXPORT(dhd_bt_get_pub_hndl);
+ 
+ int dhd_download_btfw(wlan_bt_handle_t handle, char* btfw_path)
+ {
+@@ -9149,7 +9273,7 @@ int dhd_download_btfw(wlan_bt_handle_t handle, char* btfw_path)
+ 		}
+ 	}
+ 	return ret;
+-} EXPORT_SYMBOL(dhd_download_btfw);
++} DHDMON_NOEXPORT(dhd_download_btfw);
+ #endif /* defined (BT_OVER_SDIO) */
+ 
+ int
+@@ -12937,6 +13061,19 @@ void dhd_detach(dhd_pub_t *dhdp)
+ 	if (!dhd)
+ 		return;
+ 
++#ifdef WL_MONITOR
++	/* out-of-tree: the cfg80211-managed monitor netdev holds a wdev on our wiphy;
++	 * it must go before wl_cfg80211_detach() unregisters the wiphy, otherwise
++	 * wiphy_unregister() waits forever on opencount (mon0 up) or the netdev
++	 * notifier later touches a freed wiphy.
++	 */
++	if (dhd->monitor_dev && dhd->monitor_dev->ieee80211_ptr) {
++		rtnl_lock();
++		dhd_monitor_detach(dhdp, dhd->monitor_dev);
++		rtnl_unlock();
++	}
++#endif /* WL_MONITOR */
++
+ 	/* primary interface 0 */
+ 	ifp = dhd->iflist[0];
+ 	if (ifp && ifp->net) {
+@@ -13569,7 +13706,12 @@ dhd_reboot_callback(struct notifier_block *this, unsigned long code, void *unuse
+ 	return NOTIFY_DONE;
+ }
+ 
+-#if defined(CONFIG_DEFERRED_INITCALLS) && !defined(EXYNOS_PCIE_MODULE_PATCH)
++#if defined(MODULE)
++/* Out-of-tree/module build: deferred_module_init*() macros are only defined
++ * for built-in code, so register the init function with the module loader.
++ */
++module_init(dhd_module_init);
++#elif defined(CONFIG_DEFERRED_INITCALLS) && !defined(EXYNOS_PCIE_MODULE_PATCH)
+ /* XXX To decrease the device boot time, deferred_module_init() macro can be
+  * used. The detailed principle and implemenation of deferred_module_init()
+  * is found at http://elinux.org/Deferred_Initcalls
+@@ -16157,7 +16299,7 @@ void dhd_host_recover_link(void)
+ 	dhd_bus_set_linkdown(link_recovery, TRUE);
+ 	dhd_os_send_hang_message(link_recovery);
+ }
+-EXPORT_SYMBOL(dhd_host_recover_link);
++DHDMON_NOEXPORT(dhd_host_recover_link);
+ #endif /* CONFIG_ARCH_EXYNOS && BCMPCIE */
+ 
+ #ifdef DHD_DETECT_CONSECUTIVE_MFG_HANG
+@@ -20405,7 +20547,7 @@ int dhd_set_block_tdls_status(dhd_pub_t *dhdp, uint32 idx, int val)
+  *      corrupt_cb = cb;
+  *      corrupt_cb_handle = handle;
+  * }
+- * EXPORT_SYMBOL(register_page_corrupt_cb);
++ * DHDMON_NOEXPORT(register_page_corrupt_cb);
+  *
+  * extern void dhd_page_corrupt_cb(void *handle, void *addr_corrupt, size_t len);
+  *
+@@ -20450,7 +20592,7 @@ dhd_page_corrupt_cb(void *handle, void *addr_corrupt, size_t len)
+ #endif /* BCMPCIE && DHD_FW_COREDUMP */
+ 	DHD_OS_WAKE_UNLOCK(dhdp);
+ }
+-EXPORT_SYMBOL(dhd_page_corrupt_cb);
++DHDMON_NOEXPORT(dhd_page_corrupt_cb);
+ #endif /* DHD_DEBUG_PAGEALLOC */
+ 
+ #if defined(BCMPCIE) && defined(DHD_PKTID_AUDIT_ENABLED)
+@@ -20503,8 +20645,8 @@ dhd_create_to_notifier_skt(void)
+ #endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 7, 0)) */
+ 	if (!nl_to_event_sk)
+ 	{
+-		printf("Error creating socket.\n");
+-		return -1;
++		printf("Error creating socket (non-fatal, built-in dhd owns it).\n");
++		return 0;
+ 	}
+ 	DHD_INFO(("nl_to socket created successfully...\n"));
+ 	return 0;
+@@ -20514,7 +20656,7 @@ void
+ dhd_destroy_to_notifier_skt(void)
+ {
+ 	DHD_INFO(("Destroying nl_to socket\n"));
+-	netlink_kernel_release(nl_to_event_sk);
++	if (nl_to_event_sk) netlink_kernel_release(nl_to_event_sk);
+ }
+ 
+ static void
+@@ -20558,7 +20700,7 @@ dhd_send_msg_to_daemon(struct sk_buff *skb, void *data, int size)
+ 	NETLINK_CB(skb_out).dst_group = 0; /* Unicast */
+ 	(void)memcpy_s(nlmsg_data(nlh), size, (char *)data, size);
+ 
+-	if ((ret = nlmsg_unicast(nl_to_event_sk, skb_out, sender_pid)) < 0) {
++	if (!nl_to_event_sk || (ret = nlmsg_unicast(nl_to_event_sk, skb_out, sender_pid)) < 0) {
+ 		DHD_ERROR(("Error sending message, ret:%d\n", ret));
+ 		/* skb is already freed inside nlmsg_unicast() on error case */
+ 		/* explicitly making skb_out to NULL to avoid double free */
+@@ -21917,7 +22059,7 @@ dhd_smmu_fault_handler(uint32 axid, ulong fault_addr)
+ #endif /* DHD_USE_WQ_FOR_DNGL_AXI_ERROR */
+ #endif /* DNGL_AXI_ERROR_LOGGING */
+ }
+-EXPORT_SYMBOL(dhd_smmu_fault_handler);
++DHDMON_NOEXPORT(dhd_smmu_fault_handler);
+ #endif /* DHD_MAP_LOGGING */
+ 
+ #ifdef DHD_ERPOM
+diff --git a/drivers/net/wireless/bcmdhd_101_16/dhd_linux_lb.c b/drivers/net/wireless/bcmdhd_101_16/dhd_linux_lb.c
+index 315a96c2dd6a..379245f2444f 100644
+--- a/drivers/net/wireless/bcmdhd_101_16/dhd_linux_lb.c
++++ b/drivers/net/wireless/bcmdhd_101_16/dhd_linux_lb.c
+@@ -1121,7 +1121,7 @@ dhd_napi_schedule(void *info)
+ #endif /* DHD_LB_STATS */
+ 		__napi_schedule(&dhd->rx_napi_struct);
+ #ifdef WAKEUP_KSOFTIRQD_POST_NAPI_SCHEDULE
+-		raise_softirq(NET_RX_SOFTIRQ);
++		/* raise_softirq() removed: symbol is not exported to modules; __napi_schedule() already raises the softirq */
+ #endif /* WAKEUP_KSOFTIRQD_POST_NAPI_SCHEDULE */
+ 	}
+ 
+@@ -1421,7 +1421,7 @@ dhd_irq_set_affinity(dhd_pub_t *dhdp, const struct cpumask *cpumask)
+ #ifdef BCMDHD_MODULAR
+ 	err = irq_set_affinity_hint(irq, cpumask);
+ #else
+-	err = irq_set_affinity(irq, cpumask);
++	err = irq_set_affinity_hint(irq, cpumask);
+ #endif /* BCMDHD_MODULAR */
+ 	if (err)
+ 		DHD_ERROR(("%s : irq set affinity is failed cpu:0x%lx\n",
+diff --git a/drivers/net/wireless/bcmdhd_101_16/dhd_linux_platdev.c b/drivers/net/wireless/bcmdhd_101_16/dhd_linux_platdev.c
+index 836be9cd1d44..7c69ffc542c5 100644
+--- a/drivers/net/wireless/bcmdhd_101_16/dhd_linux_platdev.c
++++ b/drivers/net/wireless/bcmdhd_101_16/dhd_linux_platdev.c
+@@ -441,6 +441,10 @@ static int wifi_platdev_match(struct device *dev, void *data)
+ 	return FALSE;
+ }
+ 
++/* out-of-tree: on unload hand the powered card back to the built-in driver */
++static int mon_handoff = 1;
++module_param(mon_handoff, int, 0644);
++
+ static int wifi_ctrlfunc_register_drv(void)
+ {
+ 	int err = 0;
+@@ -546,7 +550,15 @@ void wifi_ctrlfunc_unregister_drv(void)
+ 	if (dts_enabled) {
+ 		wifi_adapter_info_t *adapter;
+ 		adapter = &dhd_wifi_platdata->adapters[0];
+-		if (is_power_on) {
++		if (mon_handoff) {
++			/* out-of-tree: leave the card powered with the PCIe link up so the
++			 * built-in pcieh driver can be re-bound (its probe does not power
++			 * the card itself; boot-time platform load does that).
++			 */
++			int perr = wifi_platform_set_power(adapter, TRUE, WIFI_TURNON_DELAY);
++			int eerr = wifi_platform_bus_enumerate(adapter, TRUE);
++			pr_info("dhdmon: handoff power=%d link=%d\n", perr, eerr);
++		} else if (is_power_on) {
+ 			wifi_platform_set_power(adapter, FALSE, WIFI_TURNOFF_DELAY);
+ 			wifi_platform_bus_enumerate(adapter, FALSE);
+ 		}
+diff --git a/drivers/net/wireless/bcmdhd_101_16/dhd_msgbuf.c b/drivers/net/wireless/bcmdhd_101_16/dhd_msgbuf.c
+index 894fe48b51de..132611dc7f24 100644
+--- a/drivers/net/wireless/bcmdhd_101_16/dhd_msgbuf.c
++++ b/drivers/net/wireless/bcmdhd_101_16/dhd_msgbuf.c
+@@ -706,6 +706,8 @@ static void dhd_msgbuf_rxbuf_post_ioctlresp_bufs(dhd_pub_t *pub);
+ static void dhd_msgbuf_rxbuf_post_event_bufs(dhd_pub_t *pub);
+ static void dhd_msgbuf_rxbuf_post(dhd_pub_t *dhd, bool use_rsv_pktid);
+ static int dhd_prot_rxbuf_post(dhd_pub_t *dhd, uint16 count, bool use_rsv_pktid);
++static uint mon_rxbuf_sz = DHD_FLOWRING_RX_BUFPOST_PKTSZ_MAX;
++module_param(mon_rxbuf_sz, uint, 0444);
+ static int dhd_msgbuf_rxbuf_post_ts_bufs(dhd_pub_t *pub);
+ 
+ static void dhd_prot_return_rxbuf(dhd_pub_t *dhd, msgbuf_ring_t *ring, uint32 pktid, uint32 rxcnt);
+@@ -4303,8 +4305,13 @@ int dhd_sync_with_dongle(dhd_pub_t *dhd)
+ 	} else {
+ 		ret = dhd_wl_ioctl_cmd(dhd, WLC_GET_VAR, buf, sizeof(buf), FALSE, 0);
+ 		if (ret < 0) {
+-			DHD_ERROR(("%s: GET RxBuf post FAILED, use default %d\n",
+-				__FUNCTION__, DHD_FLOWRING_RX_BUFPOST_PKTSZ));
++			/* out-of-tree: monitor firmware does not answer rxbufpost_sz and
++			 * DMAs frames > 2048 into 2048-byte host buffers (FW TRAP 4).
++			 */
++			prot->rxbufpost_sz = MIN(mon_rxbuf_sz, DHD_FLOWRING_RX_BUFPOST_PKTSZ_MAX);
++			DHD_ERROR(("%s: GET RxBuf post FAILED, use %d\n",
++				__FUNCTION__, prot->rxbufpost_sz));
++			pr_info("dhdmon: rxbufpost_sz=%d\n", prot->rxbufpost_sz);
+ 		} else {
+ 			if (memcpy_s(&(prot->rxbufpost_sz), sizeof(prot->rxbufpost_sz),
+ 					buf, sizeof(uint16)) != BCME_OK) {
+diff --git a/drivers/net/wireless/bcmdhd_101_16/dhd_pcie_linux.c b/drivers/net/wireless/bcmdhd_101_16/dhd_pcie_linux.c
+index 3571cf8c622e..04e3529c5e86 100644
+--- a/drivers/net/wireless/bcmdhd_101_16/dhd_pcie_linux.c
++++ b/drivers/net/wireless/bcmdhd_101_16/dhd_pcie_linux.c
+@@ -246,7 +246,7 @@ static const struct dev_pm_ops dhdpcie_pm_ops = {
+ 
+ static struct pci_driver dhdpcie_driver = {
+ 	node:		{&dhdpcie_driver.node, &dhdpcie_driver.node},
+-	name:		"pcieh",
++	name:		"pcieh_mon",
+ 	id_table:	dhdpcie_pci_devid,
+ 	probe:		dhdpcie_pci_probe,
+ 	remove:		dhdpcie_pci_remove,
+@@ -1469,6 +1469,14 @@ dhdpcie_pci_probe(struct pci_dev *pdev, const struct pci_device_id *ent)
+ 		return -ENODEV;
+ 	}
+ 
++#ifdef WL_CFG80211
++	/* out-of-tree: only the SDIO glue set the wiphy parent; without it
++	 * /sys/class/ieee80211/phyN/device is missing and tools that resolve the
++	 * phy/driver through sysfs (kismet, airmon-ng) reject the interfaces.
++	 */
++	wl_cfg80211_set_parent_dev(&pdev->dev);
++#endif /* WL_CFG80211 */
++
+ 	if (dhdpcie_init (pdev)) {
+ 		DHD_ERROR(("%s: PCIe Enumeration failed\n", __FUNCTION__));
+ 		return -ENODEV;
+@@ -3168,7 +3176,7 @@ dhd_dongle_mem_dump(void)
+ 	dhd_bus_mem_dump(g_dhd_bus->dhd);
+ 	return 0;
+ }
+-EXPORT_SYMBOL(dhd_dongle_mem_dump);
++DHDMON_NOEXPORT(dhd_dongle_mem_dump);
+ #endif /* DHD_FW_COREDUMP */
+ 
+ #if defined(CONFIG_ARCH_MSM) && defined(CONFIG_SEC_PCIE_L1SS)
+@@ -3199,4 +3207,4 @@ dhd_bus_check_driver_up(void)
+ 
+ 	return isup;
+ }
+-EXPORT_SYMBOL(dhd_bus_check_driver_up);
++DHDMON_NOEXPORT(dhd_bus_check_driver_up);
+diff --git a/drivers/net/wireless/bcmdhd_101_16/dhd_sdio.c b/drivers/net/wireless/bcmdhd_101_16/dhd_sdio.c
+index bfe6d3fddaa3..a781c5feccfd 100644
+--- a/drivers/net/wireless/bcmdhd_101_16/dhd_sdio.c
++++ b/drivers/net/wireless/bcmdhd_101_16/dhd_sdio.c
+@@ -9870,7 +9870,7 @@ uint8 dhd_bus_cfg_read(void *h, uint fun_num, uint32 addr, int *err)
+ 	dhd_os_sdunlock(bus->dhd);
+ 
+ 	return intrd;
+-} EXPORT_SYMBOL(dhd_bus_cfg_read);
++} DHDMON_NOEXPORT(dhd_bus_cfg_read);
+ 
+ void dhd_bus_cfg_write(void *h, uint fun_num, uint32 addr, uint8 val, int *err)
+ {
+@@ -9883,7 +9883,7 @@ void dhd_bus_cfg_write(void *h, uint fun_num, uint32 addr, uint8 val, int *err)
+ 
+ 	dhd_os_sdunlock(bus->dhd);
+ 
+-} EXPORT_SYMBOL(dhd_bus_cfg_write);
++} DHDMON_NOEXPORT(dhd_bus_cfg_write);
+ 
+ static int
+ extract_hex_field(char * line, uint16 start_pos, uint16 num_chars, uint16 * value)
+diff --git a/drivers/net/wireless/bcmdhd_101_16/dhd_sec_feature.h b/drivers/net/wireless/bcmdhd_101_16/dhd_sec_feature.h
+index 4da9fe444e87..b1e53e8be086 100644
+--- a/drivers/net/wireless/bcmdhd_101_16/dhd_sec_feature.h
++++ b/drivers/net/wireless/bcmdhd_101_16/dhd_sec_feature.h
+@@ -223,3 +223,6 @@
+ #define WRITE_WLANINFO
+ 
+ #endif /* _dhd_sec_feature_h_ */
++
++/* out-of-tree module: exports disabled so they do not clash with the built-in dhd driver */
++#define DHDMON_NOEXPORT(...)
+diff --git a/drivers/net/wireless/bcmdhd_101_16/linux_osl.c b/drivers/net/wireless/bcmdhd_101_16/linux_osl.c
+index 55e5231c29d2..e3b3a53ee4ab 100644
+--- a/drivers/net/wireless/bcmdhd_101_16/linux_osl.c
++++ b/drivers/net/wireless/bcmdhd_101_16/linux_osl.c
+@@ -945,7 +945,7 @@ osl_localtime_ns(void)
+ 	uint64 ts_nsec = 0;
+ 
+ 	/* Some Linux based platform cannot use local_clock()
+-	 * since it is defined by EXPORT_SYMBOL_GPL().
++	 * since it is defined by DHDMON_NOEXPORT().
+ 	 * GPL-incompatible module (NIC builds wl.ko)
+ 	 * cannnot use the GPL-only symbol.
+ 	 */
+@@ -960,7 +960,7 @@ osl_get_localtime(uint64 *sec, uint64 *usec)
+ 	unsigned long rem_nsec = 0;
+ 
+ 	/* Some Linux based platform cannot use local_clock()
+-	 * since it is defined by EXPORT_SYMBOL_GPL().
++	 * since it is defined by DHDMON_NOEXPORT().
+ 	 * GPL-incompatible module (NIC builds wl.ko) can
+ 	 * not use the GPL-only symbol.
+ 	 */
+diff --git a/drivers/net/wireless/bcmdhd_101_16/wb_regon_coordinator.c b/drivers/net/wireless/bcmdhd_101_16/wb_regon_coordinator.c
+index a2586b2e5828..2a1b734cf72b 100644
+--- a/drivers/net/wireless/bcmdhd_101_16/wb_regon_coordinator.c
++++ b/drivers/net/wireless/bcmdhd_101_16/wb_regon_coordinator.c
+@@ -401,7 +401,7 @@ int wbrc_wl2bt_reset(void)
+ 	}
+ 	return ret;
+ }
+-EXPORT_SYMBOL(wbrc_wl2bt_reset);
++DHDMON_NOEXPORT(wbrc_wl2bt_reset);
+ 
+ int wbrc_signal_wlan_reset(struct wbrc_pvt_data *wbrc_data)
+ {
+@@ -419,7 +419,7 @@ int wbrc_wl_reset_ack(struct wbrc_pvt_data *wbrc_data)
+ 	wake_up(&wbrc_data->wlan_reset_waitq);
+ 	return 0;
+ }
+-EXPORT_SYMBOL(wbrc_wl_reset_ack);
++DHDMON_NOEXPORT(wbrc_wl_reset_ack);
+ 
+ int wbrc_bt2wl_reset(void)
+ {
+@@ -441,4 +441,4 @@ int wbrc_bt2wl_reset(void)
+ 	WBRC_UNLOCK(wbrc_data);
+ 	return ret;
+ }
+-EXPORT_SYMBOL(wbrc_bt2wl_reset);
++DHDMON_NOEXPORT(wbrc_bt2wl_reset);
+diff --git a/drivers/net/wireless/bcmdhd_101_16/wl_cfg80211.c b/drivers/net/wireless/bcmdhd_101_16/wl_cfg80211.c
+index e0666b18246d..211983a9f0a0 100644
+--- a/drivers/net/wireless/bcmdhd_101_16/wl_cfg80211.c
++++ b/drivers/net/wireless/bcmdhd_101_16/wl_cfg80211.c
+@@ -127,6 +127,113 @@ uint fw_ap_select = true;
+ uint fw_ap_select = false;
+ #endif /* WL_FW_OCE_AP_SELECT && (ROAM_ENABLE || BCMFW_ROAM_ENABLE) */
+ module_param(fw_ap_select, uint, 0660);
++/* out-of-tree monitor: channel to tune firmware to when mon0 is created */
++static int mon_chan = 6;
++static dhd_pub_t *mon_dhd_pub = NULL;
++extern struct net_device *dhd_monitor_attach(dhd_pub_t *pub, const char *name,
++	struct wireless_dev *wdev);
++extern int dhd_monitor_detach(dhd_pub_t *pub, struct net_device *dev);
++static int mon_cur_band = -1;
++/* 5 GHz needs a chanspec (band + 20MHz), raw channel numbers trap the firmware */
++static int mon_set_chanspec_iovar(int chspec)
++{
++	char buf[32];
++	int n = strlen("chanspec") + 1;
++
++	memcpy(buf, "chanspec", n);
++	memcpy(buf + n, &chspec, sizeof(chspec));
++	return dhd_wl_ioctl_cmd(mon_dhd_pub, WLC_SET_VAR, buf, n + sizeof(chspec), TRUE, 0);
++}
++
++/* 5 GHz needs a chanspec (band + 20MHz); raw channel numbers trap the firmware.
++ * Crossing bands: firmware only re-tunes across bands while down, and band
++ * changes while up trapped it (v20). Sequence: DOWN, band AUTO, chanspec, UP,
++ * re-enable monitor.
++ */
++static int mon_apply_chanspec(void)
++{
++	int chspec;
++	int band;
++	int sret;
++
++	if (!mon_dhd_pub)
++		return BCME_ERROR;
++	if (mon_chan <= 14) {
++		band = WLC_BAND_2G;
++		chspec = mon_chan | WL_CHANSPEC_BW_20 | WL_CHANSPEC_BAND_2G;
++	} else {
++		band = WLC_BAND_5G;
++		chspec = mon_chan | WL_CHANSPEC_BW_20 | WL_CHANSPEC_BAND_5G;
++	}
++
++	if (band != mon_cur_band && !(mon_cur_band == -1 && band == WLC_BAND_2G)) {
++		int one = 1;
++		int auto_band = WLC_BAND_AUTO;
++		int dret, bret, uret, mret;
++
++		dret = dhd_wl_ioctl_cmd(mon_dhd_pub, WLC_DOWN, &one, sizeof(one), TRUE, 0);
++		bret = dhd_wl_ioctl_cmd(mon_dhd_pub, WLC_SET_BAND, &auto_band, sizeof(auto_band),
++			TRUE, 0);
++		sret = mon_set_chanspec_iovar(chspec);
++		uret = dhd_wl_ioctl_cmd(mon_dhd_pub, WLC_UP, &one, sizeof(one), TRUE, 0);
++		mret = dhd_wl_ioctl_cmd(mon_dhd_pub, WLC_SET_MONITOR, &one, sizeof(one), TRUE, 0);
++		if (dret || bret || sret || uret || mret)
++			pr_err("dhdmon: band switch failed down=%d band=%d chanspec=%d up=%d mon=%d\n",
++				dret, bret, sret, uret, mret);
++	} else {
++		sret = mon_set_chanspec_iovar(chspec);
++	}
++	if (sret == 0)
++		mon_cur_band = band;
++	if (sret)
++		pr_err("dhdmon: chanspec 0x%x failed: %d\n", chspec, sret);
++	return sret;
++}
++
++/* cfg80211 set_monitor_channel: lets `iw dev mon0 set channel N` and tools that
++ * channel-hop (kismet, airodump-ng) tune the monitor. cfg80211 only calls this
++ * when monitors are the only running interfaces (wlan0 must be down).
++ * Width is ignored: the monitor always listens on 20 MHz.
++ */
++static s32
++wl_cfg80211_set_monitor_channel(struct wiphy *wiphy, struct cfg80211_chan_def *chandef)
++{
++	int chan;
++
++	if (!mon_dhd_pub || !chandef || !chandef->chan)
++		return -ENODEV;
++	chan = ieee80211_frequency_to_channel(chandef->chan->center_freq);
++	if (chan <= 0)
++		return -EINVAL;
++	mon_chan = chan;
++	return mon_apply_chanspec() ? -EIO : 0;
++}
++
++/* cfg80211 del_virtual_intf for the monitor netdev (called with rtnl held) */
++s32
++wl_cfg80211_del_monitor(struct wireless_dev *wdev)
++{
++	int off = 0;
++
++	if (!mon_dhd_pub || !wdev || !wdev->netdev)
++		return -ENODEV;
++	dhd_wl_ioctl_cmd(mon_dhd_pub, WLC_SET_MONITOR, &off, sizeof(off), TRUE, 0);
++	mon_cur_band = -1;
++	return dhd_monitor_detach(mon_dhd_pub, wdev->netdev);
++}
++static int mon_chan_set(const char *val, const struct kernel_param *kp)
++{
++	int ret = param_set_int(val, kp);
++	if (ret == 0)
++		mon_apply_chanspec();
++	return ret;
++}
++static const struct kernel_param_ops mon_chan_ops = {
++	.set = mon_chan_set,
++	.get = param_get_int,
++};
++/* runtime writable: echo <chan> > /sys/module/dhdmon/parameters/mon_chan */
++module_param_cb(mon_chan, &mon_chan_ops, &mon_chan, 0660);
+ 
+ #if defined(WL_REASSOC)
+ uint wl_reassoc_support = true;
+@@ -2222,34 +2329,6 @@ wl_cfg80211_p2p_if_del(struct wiphy *wiphy, struct wireless_dev *wdev)
+ 	return err;
+ }
+ 
+-static struct wireless_dev *
+-wl_cfg80211_add_monitor_if(struct wiphy *wiphy, const char *name)
+-{
+-#if defined(WL_ENABLE_P2P_IF) || defined(WL_CFG80211_P2P_DEV_IF)
+-	WL_ERR(("wl_cfg80211_add_monitor_if: No more support monitor interface\n"));
+-	return ERR_PTR(-EOPNOTSUPP);
+-#else
+-	struct wireless *wdev;
+-	struct net_device* ndev = NULL;
+-
+-	dhd_add_monitor(name, &ndev);
+-
+-	wdev = kzalloc(sizeof(*wdev), GFP_KERNEL);
+-	if (!wdev) {
+-		WL_ERR(("wireless_dev alloc failed! \n"));
+-		goto fail;
+-	}
+-
+-	wdev->wiphy = wiphy;
+-	wdev->iftype = iface_type;
+-	ndev->ieee80211_ptr = wdev;
+-	SET_NETDEV_DEV(ndev, wiphy_dev(wiphy));
+-
+-	WL_DBG(("wl_cfg80211_add_monitor_if net device returned: 0x%p\n", ndev));
+-	return ndev->ieee80211_ptr;
+-#endif /* WL_ENABLE_P2P_IF || WL_CFG80211_P2P_DEV_IF */
+-}
+-
+ static struct wireless_dev *
+ wl_cfg80211_add_ibss(struct wiphy *wiphy, u16 wl_iftype, char const *name)
+ {
+@@ -2363,6 +2442,29 @@ wl_cfg80211_add_if(struct bcm_cfg80211 *cfg,
+ 		WL_ERR(("Interface name %s exists!\n", name));
+ 		return NULL;
+ 	}
++	if (wl_iftype == WL_IF_TYPE_MONITOR) {
++		/* out-of-tree monitor: one radiotap netdev owned by cfg80211 (wdev attached
++		 * before registration), RX delivered via dhd->monitor_dev
++		 */
++		struct wireless_dev *mwdev;
++		int mon_on = 1;
++
++		if (!cfg->pub)
++			return NULL;
++		mon_dhd_pub = (dhd_pub_t *)cfg->pub;
++		mwdev = kzalloc(sizeof(*mwdev), GFP_KERNEL);
++		if (!mwdev)
++			return NULL;
++		mwdev->wiphy = bcmcfg_to_wiphy(cfg);
++		mwdev->iftype = NL80211_IFTYPE_MONITOR;
++		if (!dhd_monitor_attach(mon_dhd_pub, name, mwdev)) {
++			kfree(mwdev);
++			return NULL;
++		}
++		dhd_wl_ioctl_cmd(mon_dhd_pub, WLC_SET_MONITOR, &mon_on, sizeof(mon_on), TRUE, 0);
++		mon_apply_chanspec();
++		return mwdev;
++	}
+ 
+ 	wiphy = bcmcfg_to_wiphy(cfg);
+ 	dhd = (dhd_pub_t *)(cfg->pub);
+@@ -2424,8 +2526,9 @@ wl_cfg80211_add_if(struct bcm_cfg80211 *cfg,
+ 			wdev = wl_cfg80211_add_ibss(wiphy, wl_iftype, name);
+ 			break;
+ 		case WL_IF_TYPE_MONITOR:
+-			wdev = wl_cfg80211_add_monitor_if(wiphy, name);
+-			break;
++			/* handled at the top of wl_cfg80211_add_if */
++			err = -EINVAL;
++			goto fail;
+ 		case WL_IF_TYPE_STA:
+ 		case WL_IF_TYPE_AP:
+ 		case WL_IF_TYPE_NAN:
+@@ -3311,6 +3414,9 @@ wl_iftype_to_mode(wl_iftype_t iftype)
+ 		case WL_IF_TYPE_NAN:
+ 			mode = WL_MODE_NAN;
+ 			break;
++		case WL_IF_TYPE_MONITOR:
++			mode = WL_MODE_BSS;
++			break;
+ 
+ 		case WL_IF_TYPE_AIBSS:
+ 			/* Intentional fall through */
+@@ -3351,8 +3457,9 @@ cfg80211_to_wl_iftype(uint16 type, uint16 *role, uint16 *mode)
+ 			*mode = WL_MODE_BSS;
+ 			break;
+ 		case NL80211_IFTYPE_MONITOR:
+-			WL_ERR(("Unsupported mode \n"));
+-			return BCME_UNSUPPORTED;
++			*role = WL_IF_TYPE_MONITOR;
++			*mode = WL_MODE_BSS;
++			break;
+ 		case NL80211_IFTYPE_ADHOC:
+ 			*role = WL_IF_TYPE_IBSS;
+ 			*mode = WL_MODE_IBSS;
+@@ -9614,6 +9721,7 @@ static int wl_cfg80211_dump_survey(struct wiphy *wiphy, struct net_device *ndev,
+ static struct cfg80211_ops wl_cfg80211_ops = {
+ 	.add_virtual_intf = wl_cfg80211_add_virtual_iface,
+ 	.del_virtual_intf = wl_cfg80211_del_virtual_iface,
++	.set_monitor_channel = wl_cfg80211_set_monitor_channel,
+ 	.change_virtual_intf = wl_cfg80211_change_virtual_iface,
+ #if defined(WL_CFG80211_P2P_DEV_IF)
+ 	.start_p2p_device = wl_cfgp2p_start_p2p_device,
+@@ -9945,7 +10053,7 @@ static s32 wl_setup_wiphy(struct wireless_dev *wdev, struct device *sdiofunc_dev
+ 	wdev->wiphy->interface_modes =
+ 		BIT(NL80211_IFTYPE_STATION)
+ 		| BIT(NL80211_IFTYPE_ADHOC)
+-#if !defined(WL_ENABLE_P2P_IF) && !defined(WL_CFG80211_P2P_DEV_IF)
++#if 1 /* out-of-tree patch: always advertise monitor iftype */
+ 	/*
+ 	 * This monitor mode support creates an issue in registering
+ 	 * Action frame for P2P-GO, this was leading an error in receiving
+diff --git a/drivers/net/wireless/bcmdhd_101_16/wl_cfgvif.c b/drivers/net/wireless/bcmdhd_101_16/wl_cfgvif.c
+index 206960fd72a9..a3e84c64ec9e 100644
+--- a/drivers/net/wireless/bcmdhd_101_16/wl_cfgvif.c
++++ b/drivers/net/wireless/bcmdhd_101_16/wl_cfgvif.c
+@@ -854,6 +854,8 @@ wl_cfg80211_add_virtual_iface(struct wiphy *wiphy,
+ 	return wdev_to_cfgdev(wdev);
+ }
+ 
++extern s32 wl_cfg80211_del_monitor(struct wireless_dev *wdev);
++
+ s32
+ wl_cfg80211_del_virtual_iface(struct wiphy *wiphy, bcm_struct_cfgdev *cfgdev)
+ {
+@@ -876,6 +878,8 @@ wl_cfg80211_del_virtual_iface(struct wiphy *wiphy, bcm_struct_cfgdev *cfgdev)
+ 	}
+ 
+ 	WL_DBG(("Enter  wdev:%p iftype: %d\n", wdev, wdev->iftype));
++	if (wdev->iftype == NL80211_IFTYPE_MONITOR)
++		return wl_cfg80211_del_monitor(wdev);
+ 	if (cfg80211_to_wl_iftype(wdev->iftype, &wl_iftype, &wl_mode) < 0) {
+ 		WL_ERR(("Wrong iftype: %d\n", wdev->iftype));
+ 		return -ENODEV;
