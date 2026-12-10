@@ -48,7 +48,19 @@ need_if() {
 
 case "$1" in
 status)
-	[ -d /sys/module/dhdmon ] && { fw_ok && echo "firmware: running"; } || echo "module: not loaded"
+	if [ -d /sys/module/dhdmon ]; then
+		# the dmesg check misses old traps once the kernel log has wrapped,
+		# so also ask the firmware directly (re-applies the current channel)
+		if fw_ok; then
+			if [ -d /sys/class/net/$IF ] && ! timeout 15 iw dev $IF set channel "$(chan)" 2>/dev/null; then
+				echo "firmware: NOT RESPONDING. Recover with: sh $0 stock (or reboot)"
+			else
+				echo "firmware: running"
+			fi
+		fi
+	else
+		echo "module: not loaded"
+	fi
 	[ -d /sys/class/net/$IF ] && echo "$IF: up" || echo "$IF: absent"
 	[ -d /sys/module/dhdmon ] && echo "channel: $(chan)"
 	echo "uptime: $(cut -d. -f1 /proc/uptime) s"
@@ -77,8 +89,17 @@ esac
 case "$1" in
 listen)
 	need_if
-	echo "listening on channel $(chan), Ctrl+C to stop"
-	tcpdump -Z root -l -i $IF -e | grep -o 'Beacon ([^)]*)'
+	echo "listening on channel $(chan), Ctrl+C to stop (each network is shown once)"
+	# awk + fflush: Android's grep buffers its output, so lines showed up in bursts
+	tcpdump -Z root -l -i $IF -e 2>/dev/null | awk '
+		/ Beacon \(/ {
+			ssid = $0; sub(/.* Beacon \(/, "", ssid); sub(/\).*/, "", ssid)
+			if (ssid == "") ssid = "<hidden>"
+			ch = ""; if (match($0, /CH: [0-9]+/)) ch = substr($0, RSTART + 4, RLENGTH - 4)
+			sig = ""; if (match($0, /-[0-9]+dBm signal/)) sig = substr($0, RSTART, RLENGTH - 7)
+			key = ssid "|" ch
+			if (!(key in seen)) { seen[key] = 1; printf "%-32s ch %-4s %s\n", ssid, ch, sig; fflush() }
+		}'
 	exit 0
 	;;
 all)
