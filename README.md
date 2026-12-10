@@ -22,12 +22,13 @@ runs that firmware and exposes a normal `mon0` monitor interface.
 
 ## Requirements
 
-- Galaxy S9 **SM-G960F (Exynos)** running LineageOS 20 with the Kali NetHunter kernel
+- Galaxy S9 **SM-G960F (Exynos)** running **official LineageOS 20** with its stock kernel
   **`4.9.118-g6a9461f9460c`**. Check with `adb shell uname -r`.
   - The prebuilt module only loads on exactly this kernel build. For anything else,
     build it yourself (see below) against your kernel's source and commit.
 - Root (Magisk). Tested with SELinux permissive.
-- `iw` and `tcpdump` on the Android side. A NetHunter install provides them.
+- `iw` and `tcpdump` on the Android side. A Kali NetHunter (app + chroot) install provides them;
+  no NetHunter kernel is needed.
 - `/vendor/firmware/bcmdhd_mon.bin_b2` present on the phone.
 
 ## Quick start
@@ -87,8 +88,8 @@ sudo apt install git make gcc bc bison flex libssl-dev gcc-aarch64-linux-gnu
 
 `build.sh` does:
 
-1. Clone [V0lk3n/nethunter_kernel_samsung_exynos9810](https://github.com/V0lk3n/nethunter_kernel_samsung_exynos9810)
-   and check out `6a9461f9460c`.
+1. Clone [LineageOS/android_kernel_samsung_exynos9810](https://github.com/LineageOS/android_kernel_samsung_exynos9810) and check out
+   `6a9461f9460c` (the tip of `lineage-20`).
 2. Apply `patches/bcmdhd-monitor-mode.patch` (touches only `drivers/net/wireless/bcmdhd_101_16`).
 3. Write `.scmversion` so that the release string matches the phone (no `-dirty`).
 4. Configure with `exynos9810-starlte_defconfig` + `CONFIG_BCM4361=m`, then run
@@ -117,8 +118,7 @@ Capturing other people's traffic may be illegal where you live.
 
 ## Credits and license
 
-- Kernel source: [V0lk3n/nethunter_kernel_samsung_exynos9810](https://github.com/V0lk3n/nethunter_kernel_samsung_exynos9810)
-  (Kali NetHunter kernel for Exynos 9810).
+- Kernel source: [LineageOS/android_kernel_samsung_exynos9810](https://github.com/LineageOS/android_kernel_samsung_exynos9810) (`lineage-20`).
 - bcmdhd driver: Broadcom, distributed with the Linux kernel under GPL-2.0.
 - [nexmon](https://github.com/seemoo-lab/nexmon) for the background on Broadcom monitor mode.
   This project takes a different route (driver only, stock monitor firmware).

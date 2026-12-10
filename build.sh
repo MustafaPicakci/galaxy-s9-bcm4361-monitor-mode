@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build dhdmon.ko (patched bcmdhd as an out-of-tree style module) for the
-# Kali NetHunter LineageOS 20 kernel of the Galaxy S9 (starlte, SM-G960F).
+# official LineageOS 20 kernel of the Galaxy S9 (starlte, SM-G960F).
 #
 # Requirements: git, make, gcc, bc, bison, flex, libssl-dev and an aarch64 cross
 # compiler (Debian/Ubuntu: gcc-aarch64-linux-gnu; tested with GCC 13.3).
@@ -8,7 +8,7 @@
 # Usage: ./build.sh [workdir]      result: <workdir>/kernel/drivers/net/wireless/bcmdhd_101_16/dhdmon.ko
 set -euo pipefail
 
-KERNEL_REPO=https://github.com/V0lk3n/nethunter_kernel_samsung_exynos9810.git
+KERNEL_REPO=https://github.com/LineageOS/android_kernel_samsung_exynos9810.git
 KERNEL_COMMIT=6a9461f9460c          # must match the running kernel: vermagic 4.9.118-g6a9461f9460c
 DEFCONFIG=exynos9810-starlte_defconfig
 DRIVER=drivers/net/wireless/bcmdhd_101_16

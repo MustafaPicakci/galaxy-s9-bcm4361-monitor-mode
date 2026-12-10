@@ -9,8 +9,8 @@ the way and their root causes. Useful if you port this to another kernel or devi
 |---|---|
 | Device | Samsung Galaxy S9 (SM-G960F, starlte, Exynos 9810) |
 | Wi-Fi | Broadcom BCM4361 rev 5, PCIe (`0000:01:00.0`, `14e4:441f`) |
-| ROM / kernel | LineageOS 20 + Kali NetHunter kernel, `4.9.118-g6a9461f9460c` |
-| Kernel source | [V0lk3n/nethunter_kernel_samsung_exynos9810](https://github.com/V0lk3n/nethunter_kernel_samsung_exynos9810) @ `6a9461f9460c` |
+| ROM / kernel | official LineageOS 20 with its stock kernel, `4.9.118-g6a9461f9460c` (Kali NetHunter app + chroot on top) |
+| Kernel source | [LineageOS/android_kernel_samsung_exynos9810](https://github.com/LineageOS/android_kernel_samsung_exynos9810) @ `6a9461f9460c` (tip of `lineage-20`) |
 | Driver | bcmdhd 101.16.63 (`drivers/net/wireless/bcmdhd_101_16`), built in as `pcieh` |
 | Firmware | `/vendor/firmware/bcmdhd_mon.bin_b2`: `13.50.3 (B2 Monitor)`, unmodified |
 

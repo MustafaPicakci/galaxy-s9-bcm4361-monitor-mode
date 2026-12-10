@@ -21,12 +21,13 @@ firmware'i çalıştırıyor ve standart bir `mon0` monitör arayüzü sunuyor.
 
 ## Gereksinimler
 
-- LineageOS 20 ve Kali NetHunter kernel'i **`4.9.118-g6a9461f9460c`** çalıştıran Galaxy
+- **Resmi LineageOS 20** ve onun kendi kernel'i **`4.9.118-g6a9461f9460c`** çalıştıran Galaxy
   S9 **SM-G960F (Exynos)**. Kontrol etmek için: `adb shell uname -r`.
   - Hazır modül yalnızca tam olarak bu kernel derlemesinde yüklenir. Farklı bir kernel
     kullanıyorsanız modülü kendi kernel kaynağınız ve commit'inizle derleyin (aşağıda).
 - Root (Magisk). SELinux permissive ile test edildi.
-- Android tarafında `iw` ve `tcpdump`. NetHunter kurulumu bunları sağlar.
+- Android tarafında `iw` ve `tcpdump`. Kali NetHunter (uygulama + chroot) kurulumu bunları
+  sağlar; NetHunter kernel'i gerekmez.
 - Telefonda `/vendor/firmware/bcmdhd_mon.bin_b2` dosyasının bulunması.
 
 ## Hızlı başlangıç
@@ -78,8 +79,8 @@ sudo apt install git make gcc bc bison flex libssl-dev gcc-aarch64-linux-gnu
 
 `build.sh` şunları yapar:
 
-1. [V0lk3n/nethunter_kernel_samsung_exynos9810](https://github.com/V0lk3n/nethunter_kernel_samsung_exynos9810)
-   reposunu klonlar ve `6a9461f9460c` commit'ine geçer.
+1. [LineageOS/android_kernel_samsung_exynos9810](https://github.com/LineageOS/android_kernel_samsung_exynos9810) reposunu klonlar ve
+   `6a9461f9460c` commit'ine (`lineage-20` dalının ucu) geçer.
 2. Yamayı uygular.
 3. Kernel sürüm dizesini telefondakiyle eşleştirir.
 4. `exynos9810-starlte_defconfig` + `CONFIG_BCM4361=m` yapılandırmasıyla modülü derler.
